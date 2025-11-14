@@ -1,0 +1,124 @@
+# Federatora.ai vNext Integration Configuration
+# Copy this file to federatora.yaml and customize for your environment
+
+federatora:
+  # Claude AI Instances Configuration
+  # Configure multiple instances for load balancing and redundancy
+  instances:
+    - id: claude-primary
+      endpoint: https://api.anthropic.com/v1
+      api_key: ${ANTHROPIC_API_KEY}  # Set via environment variable
+      model: claude-sonnet-4-5-20250929
+      max_tokens: 200000
+      region: us-west-1
+      max_concurrent_requests: 5
+      timeout_seconds: 300
+
+    # Add additional instances for federation
+    # - id: claude-secondary
+    #   endpoint: https://api.anthropic.com/v1
+    #   api_key: ${ANTHROPIC_API_KEY_SECONDARY}
+    #   model: claude-sonnet-4-5-20250929
+    #   max_tokens: 200000
+    #   region: us-east-1
+    #   max_concurrent_requests: 5
+
+  # Load Balancing Configuration
+  load_balancing:
+    strategy: least_loaded  # Options: round_robin, least_loaded, skill_affinity, regional
+    health_check_interval: 30  # seconds
+    health_check_timeout: 5  # seconds
+    retry_attempts: 3
+    retry_backoff: exponential  # Options: exponential, linear, constant
+    retry_delay: 2  # seconds (initial delay for exponential backoff)
+
+  # Skills Configuration
+  skills:
+    path: /home/user/claude-skills/mnt/skills/public
+    registry: /home/user/claude-skills/registry.json
+    cache_ttl: 3600  # seconds - how long to cache loaded Skill content
+    auto_reload: false  # Reload Skills on file changes (dev mode)
+    lazy_load: true  # Only load Skills when needed
+
+  # Intent Parser Configuration
+  intent_parser:
+    enabled: true
+    confidence_threshold: 0.7  # Minimum confidence to auto-execute
+    model: claude-haiku  # Use faster model for intent parsing
+    max_tokens: 1000
+    cache_parsed_intents: true
+    cache_ttl: 300  # seconds
+
+  # Telemetry & Monitoring
+  telemetry:
+    enabled: true
+    backend: prometheus  # Options: prometheus, datadog, cloudwatch, custom
+    endpoint: http://localhost:9090
+    push_interval: 60  # seconds
+    metrics:
+      - skill_execution_time
+      - skill_token_usage
+      - intent_parse_accuracy
+      - instance_load
+      - error_rate
+
+  # Logging Configuration
+  logging:
+    level: INFO  # Options: DEBUG, INFO, WARNING, ERROR
+    format: json  # Options: json, text
+    output: stdout  # Options: stdout, file, both
+    file_path: /var/log/federatora-skills.log
+    max_file_size_mb: 100
+    backup_count: 5
+    include_prompts: false  # Log full prompts (can be verbose)
+    include_responses: false  # Log full responses
+
+  # Security Configuration
+  security:
+    validate_file_paths: true
+    allowed_file_extensions:
+      - .pdf
+      - .docx
+      - .xlsx
+      - .pptx
+      - .txt
+      - .md
+      - .csv
+      - .json
+    max_file_size_mb: 50
+    sanitize_inputs: true
+    rate_limiting:
+      enabled: true
+      requests_per_minute: 60
+      requests_per_hour: 1000
+
+  # Performance Optimization
+  performance:
+    # Prompt optimization
+    prompt_compression: true  # Reduce prompt size by filtering docs
+    include_only_relevant_sections: true
+    max_prompt_tokens: 100000
+
+    # Response optimization
+    streaming_enabled: true  # Enable streaming for large operations
+    streaming_chunk_size: 1024
+
+    # Caching
+    response_cache_enabled: true
+    response_cache_ttl: 1800  # seconds
+    response_cache_max_size_mb: 500
+
+# Development Settings (override in production)
+development:
+  debug: true
+  mock_llm_responses: false
+  verbose_logging: true
+  disable_rate_limiting: true
+  allow_unsigned_requests: true
+
+# Production Settings
+production:
+  debug: false
+  require_https: true
+  enable_audit_logging: true
+  strict_validation: true
